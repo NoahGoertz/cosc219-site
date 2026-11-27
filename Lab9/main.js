@@ -6,8 +6,18 @@
 // import TRAIL_IDS from ./api.js
 // import loadSome and uiState from ./app.js
 
+import { fetchTrail, TRAIL_IDS } from "./api.js";
+import { loadSome, uiState } from "./app.js";
+
 
 /* Collect the four state panels by id. */
+
+const panels = {
+  loading: document.querySelector("#state-loading"),
+  error: document.querySelector("#state-error"),
+  empty: document.querySelector("#state-empty"),
+  loaded: document.querySelector("#state-loaded")
+};
 
 
 /* show(state) — toggle d-none so exactly ONE panel is visible.
@@ -15,6 +25,11 @@
    Bootstrap's d-none is display:none, so this needs no CSS of your own:
      el.classList.toggle("d-none", name !== state);
 */
+function show(state){
+  for(const name in panels){
+    panels[name].classList.toggle("d-none", name !== state);
+  }
+}
 
 
 /* card(trail) — one column holding a .card.
@@ -23,6 +38,23 @@
    contains no data. The trail's name and description go in AFTERWARDS
    with textContent. Lab 7's rule has not changed. */
 
+function card(trail){
+  const col = document.createElement("div");
+  col.className = "col";
+  col.innerHTML = `
+    <div class="card h-100">
+      <div class="card-body">
+        <h3 class="card-title h5"></h3>
+        <p class="card-text"></p>
+      </div>
+    </div>
+  `;
+
+  col.querySelector(".card-title").textContent = trail.name;
+  col.querySelector(".card-text").textContent = `${trail.km} km - ${trail.rating}`;
+
+  return col;
+}
 
 /* load() — the sequence:
 
@@ -33,5 +65,26 @@
      5. if anything throws, put the message in the error panel and show it
 */
 
+async function load(){
+  show(uiState({loading: true}));
+
+  try{
+    const trails = await Promise.all(TRAIL_IDS.map(id => fetchTrail(id)));
+    const state = uiState({loading: false, items: trails});
+
+    if(state === "loaded"){
+      panels.loaded.replaceChildren(...trails.map(card));
+    }
+
+    show(state)
+  }catch (error){
+    panels.error.textContent = error.message;
+    show(uiState({loading: false, error: error}))
+  }
+}
+
 
 /* Wire the Load button, then call load() once so the page is not blank. */
+const loadBtn = document.querySelector("#load-btn");
+loadBtn.addEventListener("click", load);
+load();
