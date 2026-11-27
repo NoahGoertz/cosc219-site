@@ -19,7 +19,8 @@ import { fetchTrail, delay } from "./api.js";
    ---------------------------------------------------------------------- */
 
 export async function getTrailName(id) {
-
+  const trail = await fetchTrail(id);
+  return trail.name;
 }
 
 
@@ -39,7 +40,7 @@ export async function getTrailName(id) {
    ---------------------------------------------------------------------- */
 
 export async function getTrailNames(ids) {
-
+  return await Promise.all(ids.map((id) => getTrailName(id)));
 }
 
 
@@ -56,7 +57,11 @@ export async function getTrailNames(ids) {
    ---------------------------------------------------------------------- */
 
 export async function getTrailSafe(id) {
-
+  try{
+    return await fetchTrail(id);
+  }catch{
+    return null;
+  }
 }
 
 
@@ -74,7 +79,12 @@ export async function getTrailSafe(id) {
    ---------------------------------------------------------------------- */
 
 export async function loadSome(ids) {
+  const fetchData = await Promise.allSettled(ids.map((id) => fetchTrail(id)));
 
+  const loaded = fetchData.filter(n => n.status === "fulfilled").map(n => n.value.name);
+  const failed = fetchData.filter(n => n.status === "rejected").length;
+
+  return {loaded, failed}
 }
 
 
@@ -90,7 +100,14 @@ export async function loadSome(ids) {
    ---------------------------------------------------------------------- */
 
 export async function withTimeout(promise, ms) {
-
+  return new Promise((resolve, reject) => {
+    delay(ms).then(() => {
+      reject(new Error("Timed out"));
+    });
+    promise
+    .then(loaded => resolve(loaded))
+    .catch(error => reject(error));
+  });
 }
 
 
@@ -111,5 +128,8 @@ export async function withTimeout(promise, ms) {
    ---------------------------------------------------------------------- */
 
 export function uiState({ loading, error, items }) {
-
+  if(loading) return "loading";
+  if(error) return "error";
+  if(!items || items.length <= 0) return "empty";
+  return "loaded";
 }
